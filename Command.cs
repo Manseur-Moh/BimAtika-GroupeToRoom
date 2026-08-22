@@ -249,7 +249,12 @@ namespace MonPlugin
         {
             if (cat == null || cat.Id == null) return false;
 #if REVIT_LEGACY_ELEMENTID
+            // .IntegerValue est marque obsolete a partir de Revit 2024 (au profit de
+            // .Value), mais reste le seul membre present sur toute la plage 2019-2024
+            // que cible ce build net48 : on le garde donc volontairement ici.
+#pragma warning disable 0618
             return cat.Id.IntegerValue == (int)BuiltInCategory.OST_IOSModelGroups;
+#pragma warning restore 0618
 #else
             return cat.Id.Value == (long)BuiltInCategory.OST_IOSModelGroups;
 #endif
