@@ -102,12 +102,18 @@ namespace MonPlugin
                     .Where(r => r.Area > 0 && r.Location is LocationPoint)
                     .ToList();
 
-                // --- Types de portes REELLEMENT PLACEES ---
-                List<FamilySymbol> doorTypes = new FilteredElementCollector(doc)
+                // --- Portes placees : UNE SEULE requete, reutilisee plus bas pour le
+                //     filtrage par type choisi (evite une 2e passe FilteredElementCollector
+                //     sur potentiellement des centaines/milliers d'instances de portes). ---
+                List<FamilyInstance> allDoors = new FilteredElementCollector(doc)
                     .OfClass(typeof(FamilyInstance))
                     .OfCategory(BuiltInCategory.OST_Doors)
                     .Cast<FamilyInstance>()
                     .Where(d => d.Symbol != null)
+                    .ToList();
+
+                // --- Types de portes REELLEMENT PLACEES ---
+                List<FamilySymbol> doorTypes = allDoors
                     .Select(d => d.Symbol)
                     .GroupBy(s => s.Id)
                     .Select(g => g.First())
@@ -142,22 +148,25 @@ namespace MonPlugin
 
                     // Pieces cibles = celles dont le parametre choisi vaut la valeur choisie
                     List<Room> cibles = rooms.Where(r => rp.Get(r) == valeur).ToList();
+                    HashSet<ElementId> cibleIds = new HashSet<ElementId>(cibles.Select(r => r.Id));
 
-                    // Portes du type choisi, indexees par piece (FromRoom / ToRoom)
+                    // Portes du type choisi, indexees par piece (FromRoom / ToRoom).
+                    // FromRoom/ToRoom peut etre couteux : on ne le calcule QUE pour les
+                    // portes du bon type, et on s'arrete des que toutes les pieces cibles
+                    // ont trouve leur porte (inutile de continuer a scanner le reste du
+                    // batiment une fois le resultat complet).
                     Dictionary<ElementId, FamilyInstance> porteParPiece = new Dictionary<ElementId, FamilyInstance>();
                     if (doorType != null)
                     {
-                        List<FamilyInstance> portes = new FilteredElementCollector(doc)
-                            .OfClass(typeof(FamilyInstance))
-                            .OfCategory(BuiltInCategory.OST_Doors)
-                            .Cast<FamilyInstance>()
-                            .Where(d => d.Symbol != null && d.Symbol.Id == doorType.Id)
-                            .ToList();
+                        foreach (FamilyInstance d in allDoors)
+                        {
+                            if (porteParPiece.Count >= cibleIds.Count) break;
+                            if (d.Symbol.Id != doorType.Id) continue;
 
-                        foreach (FamilyInstance d in portes)
                             foreach (Room rm in DoorRooms(d))
-                                if (rm != null && !porteParPiece.ContainsKey(rm.Id))
+                                if (rm != null && cibleIds.Contains(rm.Id) && !porteParPiece.ContainsKey(rm.Id))
                                     porteParPiece[rm.Id] = d;
+                        }
                     }
 
                     int places = 0, sansPorte = 0;
@@ -165,12 +174,31 @@ namespace MonPlugin
                     using (Transaction t = new Transaction(doc, "Placer groupes par parametre de piece"))
                     {
                         t.Start();
+
+                        // Un groupe fraichement cree n'a pas de geometrie/transform valide
+                        // tant que le document n'a pas ete regenere : appeler RotateElement
+                        // juste apres chaque PlaceGroup force donc une regeneration COMPLETE
+                        // du modele a chaque iteration (tres couteux : O(N) regenerations
+                        // pour N pieces). En separant creation et rotation, avec une seule
+                        // regeneration entre les deux, on passe a une seule regeneration
+                        // pour tout le lot au lieu d'une par piece.
+                        List<Room> placeesAvecGroupe = new List<Room>();
+                        List<ElementId> groupeIds = new List<ElementId>();
+
                         foreach (Room room in cibles)
                         {
                             XYZ roomPt = ((LocationPoint)room.Location).Point;
                             Group g = doc.Create.PlaceGroup(roomPt, gt);
                             places++;
+                            placeesAvecGroupe.Add(room);
+                            groupeIds.Add(g.Id);
+                        }
 
+                        doc.Regenerate();
+
+                        for (int i = 0; i < placeesAvecGroupe.Count; i++)
+                        {
+                            Room room = placeesAvecGroupe[i];
                             FamilyInstance porte;
                             if (porteParPiece.TryGetValue(room.Id, out porte))
                             {
@@ -180,9 +208,10 @@ namespace MonPlugin
 
                                 if (rot > 0.01 && rot < 359.99)
                                 {
+                                    XYZ roomPt = ((LocationPoint)room.Location).Point;
                                     Line axe = Line.CreateBound(roomPt,
                                         new XYZ(roomPt.X, roomPt.Y, roomPt.Z + 1.0));
-                                    ElementTransformUtils.RotateElement(doc, g.Id, axe, rot * Math.PI / 180.0);
+                                    ElementTransformUtils.RotateElement(doc, groupeIds[i], axe, rot * Math.PI / 180.0);
                                 }
                             }
                             else
@@ -190,6 +219,7 @@ namespace MonPlugin
                                 sansPorte++;
                             }
                         }
+
                         t.Commit();
                     }
 
