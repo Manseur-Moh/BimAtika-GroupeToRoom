@@ -1,0 +1,19 @@
+# Build
+bin/
+obj/
+Installer/bin/
+Installer/obj/
+Installer/Payload/
+dist/
+
+# Outils locaux
+.claude/
+
+# Fichiers Revit qui trainaient dans ce dossier de travail : ne pas publier
+# (fichiers projet client / test, pas du code source du plugin)
+*.rvt
+*_backup/
+photo_2026-08-21_20-18-52.jpg
+
+# Reference de design (produit soeur BimFlow, pas du code BIMATIKA) : non publiee
+logos bimflow/

@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows7.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>BimatikaInstaller</AssemblyName>
+    <RootNamespace>BimatikaInstaller</RootNamespace>
+    <ApplicationIcon>bimatika.ico</ApplicationIcon>
+    <Platforms>x64</Platforms>
+    <!-- Publication en fichier unique auto-suffisant : l'utilisateur final
+         n'a besoin d'aucun runtime .NET installe. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- NB : Payload\ n'est PAS declare ici. Avec PublishSingleFile, les fichiers
+       .dll references comme "None"/Content sont silencieusement exclus de la
+       copie de sortie (traites comme des artefacts a fusionner dans l'exe).
+       build_installer.ps1 copie donc Payload\ a cote de l'exe apres coup. -->
+
+</Project>

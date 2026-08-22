@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>BIMATIKA</Name>
+    <Assembly>MonPlugin.dll</Assembly>
+    <FullClassName>MonPlugin.BimatikaApp</FullClassName>
+    <ClientId>8b1d5e77-2c94-4a03-9f6a-2d7e1c0b4f39</ClientId>
+    <VendorId>MMAN</VendorId>
+    <VendorDescription>Mohamed Manseur - BIMATIKA</VendorDescription>
+  </AddIn>
+  <AddIn Type="Command">
+    <Name>Placer groupe</Name>
+    <Assembly>MonPlugin.dll</Assembly>
+    <FullClassName>MonPlugin.Commande</FullClassName>
+    <ClientId>3f2a7c14-9b6e-4d21-8a5f-1e0c9d4b7a62</ClientId>
+    <VendorId>MMAN</VendorId>
+    <VendorDescription>Mohamed Manseur - BIMATIKA</VendorDescription>
+    <Text>Placer groupe</Text>
+  </AddIn>
+</RevitAddIns>
